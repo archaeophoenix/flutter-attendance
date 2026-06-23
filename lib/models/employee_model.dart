@@ -46,4 +46,16 @@ class Employee {
       'join_date': joinDate.toIso8601String().split('T')[0],
     };
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Employee &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          email == other.email;
+
+  @override
+  int get hashCode => id.hashCode ^ name.hashCode ^ email.hashCode;
 }

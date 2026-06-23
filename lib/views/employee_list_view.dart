@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../view_models/employee_view_model.dart';
 import 'employee_form_view.dart';
 
@@ -10,18 +11,10 @@ class EmployeeListView extends StatefulWidget {
 }
 
 class _EmployeeListViewState extends State<EmployeeListView> {
-  final EmployeeViewModel _viewModel = EmployeeViewModel();
-
   @override
   void initState() {
     super.initState();
-    _viewModel.loadEmployees();
-  }
-
-  @override
-  void dispose() {
-    _viewModel.dispose();
-    super.dispose();
+    Provider.of<EmployeeViewModel>(context, listen: false).loadEmployees();
   }
 
   @override
@@ -32,29 +25,28 @@ class _EmployeeListViewState extends State<EmployeeListView> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: () => _viewModel.loadEmployees(),
+            onPressed: () => Provider.of<EmployeeViewModel>(context, listen: false).loadEmployees(),
           )
         ],
       ),
-      body: ListenableBuilder(
-        listenable: _viewModel,
-        builder: (context, _) {
-          if (_viewModel.isLoading && _viewModel.employees.isEmpty) {
+      body: Consumer<EmployeeViewModel>(
+        builder: (context, viewModel, _) {
+          if (viewModel.isLoading && viewModel.employees.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (_viewModel.errorMessage.isNotEmpty && _viewModel.employees.isEmpty) {
-            return Center(child: Text(_viewModel.errorMessage));
+          if (viewModel.errorMessage.isNotEmpty && viewModel.employees.isEmpty) {
+            return Center(child: Text(viewModel.errorMessage));
           }
 
-          if (_viewModel.employees.isEmpty) {
+          if (viewModel.employees.isEmpty) {
             return const Center(child: Text('Tidak ada data karyawan.'));
           }
 
           return ListView.builder(
-            itemCount: _viewModel.employees.length,
+            itemCount: viewModel.employees.length,
             itemBuilder: (context, index) {
-              final employee = _viewModel.employees[index];
+              final employee = viewModel.employees[index];
               return Card(
                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 child: ListTile(
@@ -73,17 +65,16 @@ class _EmployeeListViewState extends State<EmployeeListView> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => EmployeeFormView(employee: employee, viewModel: _viewModel),
+                              builder: (_) => EmployeeFormView(employee: employee, viewModel: viewModel),
                             ),
                           );
                         },
                       ),
-                      // Tombol Hapus
                       IconButton(
                         icon: const Icon(Icons.delete, color: Colors.red),
                         onPressed: () async {
                           if (employee.id != null) {
-                            bool del = await _viewModel.removeEmployee(employee.id!);
+                            bool del = await viewModel.removeEmployee(employee.id!);
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: Text(del ? 'Berhasil menghapus' : 'Gagal menghapus')),
@@ -100,14 +91,14 @@ class _EmployeeListViewState extends State<EmployeeListView> {
           );
         },
       ),
-      // Floating Action Button untuk Tambah Data Baru
+
       floatingActionButton: FloatingActionButton(
         child: const Icon(Icons.add),
         onPressed: () {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => EmployeeFormView(viewModel: _viewModel),
+              builder: (_) => EmployeeFormView(viewModel: Provider.of<EmployeeViewModel>(context, listen: false)),
             ),
           );
         },
